@@ -118,15 +118,15 @@ x-fluxer-service: &fluxer-service
 # the container through runc; at every 10 s across the whole stack that was a
 # constant CPU load that stalled LiveKit and dropped screen-share frames. The
 # healthwatch service checks everything every 15 s from one long-running process.
-x-healthcheck-timing: &healthcheck-timing
+# The timing is written out in each check (interval 5m, timeout 5s, retries 3,
+# start_period 300s, start_interval 2s): a shared anchor pushed the file past
+# the YAML alias limit of the tooling that parses it.
+x-fluxer-svc-healthcheck: &fluxer-svc-healthcheck
   interval: 5m
   timeout: 5s
   retries: 3
   start_period: 300s
   start_interval: 2s
-
-x-fluxer-svc-healthcheck: &fluxer-svc-healthcheck
-  <<: *healthcheck-timing
   test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8090 && printf 'GET /_health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
 
 services:
@@ -150,7 +150,11 @@ services:
       - edge-data:/data
       - edge-config:/config
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
     depends_on:
       api: {condition: service_started}
@@ -201,7 +205,11 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD-SHELL", "pg_isready -U fluxer -d fluxer"]
 
   valkey:
@@ -218,7 +226,11 @@ services:
     volumes:
       - valkey-data:/data
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD", "valkey-cli", "ping"]
 
   nats:
@@ -233,7 +245,11 @@ services:
     volumes:
       - nats-data:/data
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8222/healthz"]
 
   meilisearch:
@@ -253,7 +269,11 @@ services:
     volumes:
       - meilisearch-data:/meili_data
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7700/health"]
 
   seaweedfs:
@@ -270,7 +290,11 @@ services:
     volumes:
       - seaweedfs-data:/data
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
 
   seaweedfs-init:
@@ -358,7 +382,11 @@ services:
       - "${FLUXER_LIVEKIT_TCP_PORT:-7881}:${FLUXER_LIVEKIT_TCP_PORT:-7881}"
       - "${FLUXER_LIVEKIT_UDP_PORT:-7882}:${FLUXER_LIVEKIT_UDP_PORT:-7882}/udp"
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7880/"]
 
   api:
@@ -377,7 +405,11 @@ services:
       FLUXER_API_PRESIGNED_ATTACHMENT_UPLOADS_ENABLED: "true"
       FLUXER_POSTGRES_MAX_CONNECTIONS: "25"
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       # The API answers 400 to a request without a Host header.
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /_health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
     depends_on:
@@ -413,7 +445,11 @@ services:
       FLUXER_API_WORKER_ENABLE_CRON_SCHEDULER: "true"
       FLUXER_POSTGRES_MAX_CONNECTIONS: "25"
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD", "sh", "-c", "test $$(( $$(date +%s) - $$(stat -c %Y /tmp/fluxer-worker-heartbeat) )) -le 30"]
     depends_on:
       postgres: {condition: service_healthy}
@@ -443,7 +479,11 @@ services:
       FLUXER_ERLANG_SCHEDULERS_MIN: "${FLUXER_ERLANG_SCHEDULERS_MIN:-2}"
       FLUXER_ERLANG_SCHEDULERS_MAX: "${FLUXER_ERLANG_SCHEDULERS_MAX:-16}"
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/_health/ready"]
     depends_on:
       nats: {condition: service_healthy}
@@ -471,7 +511,11 @@ services:
       seaweedfs-init: {condition: service_completed_successfully}
       nats: {condition: service_healthy}
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
 
   static-proxy:
     <<: *fluxer-service
@@ -481,7 +525,11 @@ services:
         limits:
           memory: ${FLUXER_STATIC_PROXY_MEMORY_LIMIT:-256mb}
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/avatars/0.png"]
 
   app-proxy:
@@ -516,7 +564,11 @@ services:
       api: {condition: service_healthy}
       edge: {condition: service_healthy}
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
 
   snowflakes:
     <<: *fluxer-service
@@ -706,7 +758,11 @@ services:
       FLUXER_STATIC_CDN_ENDPOINT: ${FLUXER_PUBLIC_ORIGIN:-${FLUXER_PUBLIC_SCHEME:-https}://${FLUXER_DOMAIN}}
       FLUXER_ADMIN_OAUTH_REDIRECT_URI: ${FLUXER_PUBLIC_ORIGIN:-${FLUXER_PUBLIC_SCHEME:-https}://${FLUXER_DOMAIN}}/admin/oauth2_callback
     healthcheck:
-      <<: *healthcheck-timing
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+      start_interval: 2s
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /_health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
     depends_on:
       api: {condition: service_healthy}
